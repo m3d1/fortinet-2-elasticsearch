@@ -129,17 +129,25 @@ curl_auth_args() {
 
 # Run a curl request against Elasticsearch; sets $response, $http_status, $body, $curl_exit_code
 es_request() {
-  local method=$1
-  local endpoint=$2
-  local extra_args="${@:3}"
+  local method="$1"
+  local endpoint="$2"
+  shift 2
+  local extra_args=("$@")   # <-- IMPORTANT: array, not string
 
   if [ "$AUTH_METHOD" == "user" ]; then
-    response=$(curl $insecure_flag --silent --show-error --write-out "HTTPSTATUS:%{http_code}" \
-      --user "$ES_USERNAME:$ES_PASSWORD" -X"$method" "$ES_URL/$endpoint" $extra_args 2>&1)
+    response=$(curl $insecure_flag --silent --show-error \
+      --write-out "HTTPSTATUS:%{http_code}" \
+      --user "$ES_USERNAME:$ES_PASSWORD" \
+      -X "$method" "$ES_URL/$endpoint" \
+      "${extra_args[@]}" 2>&1)
   else
-    response=$(curl $insecure_flag --silent --show-error --write-out "HTTPSTATUS:%{http_code}" \
-      -H "Authorization: ApiKey $ES_API_KEY" -X"$method" "$ES_URL/$endpoint" $extra_args 2>&1)
+    response=$(curl $insecure_flag --silent --show-error \
+      --write-out "HTTPSTATUS:%{http_code}" \
+      -H "Authorization: ApiKey $ES_API_KEY" \
+      -X "$method" "$ES_URL/$endpoint" \
+      "${extra_args[@]}" 2>&1)
   fi
+
   curl_exit_code=$?
 
   http_status=$(echo "$response" | tr -d '\n' | sed -e 's/.*HTTPSTATUS://')
